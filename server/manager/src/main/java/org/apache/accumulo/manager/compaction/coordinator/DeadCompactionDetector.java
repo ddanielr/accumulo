@@ -94,10 +94,10 @@ public class DeadCompactionDetector {
     });
 
     groupedCompactions.forEach((dataLevel, levelCompactions) -> compactionFailedForLevel(ctx,
-        levelCompactions, unresponsiveCompactors));
+        dataLevel, levelCompactions, unresponsiveCompactors));
   }
 
-  private static void compactionFailedForLevel(ServerContext ctx,
+  private static void compactionFailedForLevel(ServerContext ctx, DataLevel dataLevel,
       Map<KeyExtent,Set<ExternalCompactionId>> compactions,
       Set<HostAndPort> unresponsiveCompactors) {
 
@@ -121,7 +121,8 @@ public class DeadCompactionDetector {
         Sets.intersection(compactions.get(extent), tm.getExternalCompactions().keySet())
             .forEach(ecid -> {
               var compMeta = tm.getExternalCompactions().get(ecid);
-              if (unresponsiveCompactors
+              // If the datalevel is root then we should create a GC Candidate
+              if (dataLevel != DataLevel.ROOT && unresponsiveCompactors
                   .contains(HostAndPort.fromString(compMeta.getCompactorId()))) {
                 // When a compactor is unresponsive add an orphaned compaction entry because this
                 // will delay inserting the GC candidate until the compactor is responsive. This
